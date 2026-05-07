@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Physics Quiz — PHY31201 · LUANAR Bunda</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0f13;
+  --surface: #16181f;
+  --surface2: #1e2029;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.13);
+  --text: #f0f0f0;
+  --muted: #8a8fa8;
+  --accent: #2ecc7e;
+  --accent2: #1abc9c;
+  --green: #2ecc7e;
+  --red: #ff5c6a;
+  --amber: #ffbb3d;
+  --pill-bg: rgba(46,204,126,0.12);
+  --pill-border: rgba(46,204,126,0.3);
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 15px; line-height: 1.65; min-height: 100vh; }
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background-image: linear-gradient(rgba(46,204,126,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(46,204,126,0.03) 1px, transparent 1px);
+  background-size: 40px 40px; pointer-events: none; z-index: 0;
+}
+.wrap { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding: 0 20px 80px; }
+.screen { display: none; animation: fadeUp 0.4s ease; }
+.screen.active { display: block; }
+@keyframes fadeUp { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: translateY(0); } }
+nav { display: flex; align-items: center; justify-content: space-between; padding: 20px 0; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+.nav-logo { font-family: var(--font-display); font-weight: 800; font-size: 15px; letter-spacing: 0.05em; color: var(--accent); }
+.nav-logo span { color: var(--muted); font-weight: 400; }
+.nav-links { display: flex; gap: 6px; }
+.nav-btn { background: transparent; border: 1px solid var(--border2); color: var(--muted); padding: 6px 14px; border-radius: 40px; font-size: 12px; font-family: var(--font-body); cursor: pointer; transition: all 0.2s; }
+.nav-btn:hover, .nav-btn.active { border-color: var(--accent); color: var(--accent); background: var(--pill-bg); }
+.hero { padding: 60px 0 40px; }
+.hero-tag { display: inline-flex; align-items: center; gap: 8px; background: var(--pill-bg); border: 1px solid var(--pill-border); color: var(--accent); font-size: 11px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 14px; border-radius: 40px; margin-bottom: 28px; }
+.hero-tag::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+h1 { font-family: var(--font-display); font-size: clamp(34px, 6vw, 54px); font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; margin-bottom: 18px; }
+h1 em { font-style: normal; color: var(--accent); }
+.hero-sub { font-size: 15px; color: var(--muted); max-width: 480px; margin-bottom: 36px; line-height: 1.7; }
+.hero-stats { display: flex; gap: 28px; margin-bottom: 40px; }
+.stat-n { font-family: var(--font-display); font-size: 28px; font-weight: 700; color: var(--text); }
+.stat-l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 2px; }
+.register-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 32px; margin-bottom: 40px; }
+.register-card h2 { font-family: var(--font-display); font-size: 20px; font-weight: 700; margin-bottom: 6px; }
+.register-card p { font-size: 13px; color: var(--muted); margin-bottom: 24px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-row.full { grid-template-columns: 1fr; }
+label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+input, select { width: 100%; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; color: var(--text); font-family: var(--font-body); font-size: 14px; padding: 10px 14px; outline: none; transition: border-color 0.2s; }
+input:focus, select:focus { border-color: var(--accent); }
+input::placeholder { color: var(--muted); }
+select option { background: var(--surface2); }
+.topic-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.topic-toggle { background: var(--surface2); border: 1px solid var(--border2); color: var(--muted); padding: 6px 14px; border-radius: 40px; font-size: 12px; cursor: pointer; font-family: var(--font-body); transition: all 0.2s; }
+.topic-toggle.on { background: var(--pill-bg); border-color: var(--pill-border); color: var(--accent); }
+.btn { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-body); font-size: 14px; font-weight: 500; padding: 11px 22px; border-radius: 40px; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-primary { background: var(--accent); color: #0e0f13; font-weight: 700; }
+.btn-primary:hover { background: #3de88f; transform: translateY(-1px); }
+.btn-ghost { background: transparent; border: 1px solid var(--border2); color: var(--muted); }
+.btn-ghost:hover { color: var(--text); background: var(--surface2); }
+.btn-sm { padding: 7px 16px; font-size: 13px; }
+.progress-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.progress-label { font-size: 12px; color: var(--muted); }
+.progress-score { font-family: var(--font-display); font-size: 14px; font-weight: 600; color: var(--accent); }
+.progress-track { height: 3px; background: var(--surface2); border-radius: 3px; margin-bottom: 28px; overflow: hidden; }
+.progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent2), var(--accent)); border-radius: 3px; transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+.q-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; padding: 28px 28px 20px; margin-bottom: 16px; }
+.q-section-tag { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); background: var(--pill-bg); border: 1px solid var(--pill-border); padding: 3px 10px; border-radius: 40px; margin-bottom: 14px; }
+.q-text { font-family: var(--font-display); font-size: 18px; font-weight: 600; line-height: 1.4; color: var(--text); margin-bottom: 22px; }
+.options { display: grid; gap: 9px; }
+.opt-btn { display: flex; align-items: flex-start; gap: 12px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 10px; padding: 13px 16px; text-align: left; cursor: pointer; width: 100%; font-family: var(--font-body); font-size: 14px; color: var(--text); transition: all 0.2s; line-height: 1.5; }
+.opt-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(46,204,126,0.06); }
+.opt-btn:disabled { cursor: default; }
+.opt-letter { min-width: 24px; height: 24px; border-radius: 6px; background: var(--border); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--muted); font-family: var(--font-display); flex-shrink: 0; margin-top: 1px; }
+.opt-btn.correct { border-color: var(--green); background: rgba(46,204,126,0.08); }
+.opt-btn.correct .opt-letter { background: var(--green); color: #0e0f13; }
+.opt-btn.wrong { border-color: var(--red); background: rgba(255,92,106,0.08); }
+.opt-btn.wrong .opt-letter { background: var(--red); color: #fff; }
+.feedback-box { border-radius: 10px; padding: 14px 16px; font-size: 13px; line-height: 1.65; margin-bottom: 14px; display: none; }
+.feedback-box.correct { background: rgba(46,204,126,0.1); border: 1px solid rgba(46,204,126,0.3); color: #7ef0b0; }
+.feedback-box.wrong { background: rgba(255,92,106,0.1); border: 1px solid rgba(255,92,106,0.3); color: #ffa0a8; }
+.feedback-box strong { display: block; margin-bottom: 4px; font-family: var(--font-display); font-size: 13px; }
+.discussion-section { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 16px; display: none; }
+.discussion-section h4 { font-family: var(--font-display); font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 14px; }
+.comments-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; max-height: 260px; overflow-y: auto; }
+.comment { background: var(--surface2); border-radius: 8px; padding: 10px 12px; font-size: 13px; }
+.comment-author { font-weight: 500; color: var(--accent); font-size: 12px; margin-bottom: 3px; }
+.comment-text { color: var(--text); line-height: 1.5; }
+.comment-time { font-size: 10px; color: var(--muted); margin-top: 4px; }
+.comment-input-row { display: flex; gap: 8px; }
+.comment-input-row input { flex: 1; }
+.no-comments { font-size: 12px; color: var(--muted); font-style: italic; }
+.quiz-nav { display: flex; align-items: center; justify-content: space-between; }
+.result-hero { text-align: center; padding: 60px 0 40px; }
+.result-ring { width: 140px; height: 140px; border-radius: 50%; background: conic-gradient(var(--accent) var(--pct, 0%), var(--surface2) 0%); display: flex; align-items: center; justify-content: center; margin: 0 auto 24px; box-shadow: 0 0 40px rgba(46,204,126,0.2); }
+.result-ring-inner { width: 108px; height: 108px; border-radius: 50%; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.result-pct { font-family: var(--font-display); font-size: 32px; font-weight: 800; }
+.result-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.result-title { font-family: var(--font-display); font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+.result-sub { color: var(--muted); max-width: 420px; margin: 0 auto 32px; font-size: 14px; line-height: 1.65; }
+.result-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 36px; }
+.breakdown-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; padding: 18px; text-align: center; }
+.breakdown-n { font-family: var(--font-display); font-size: 28px; font-weight: 700; }
+.breakdown-n.green { color: var(--green); }
+.breakdown-n.red { color: var(--red); }
+.breakdown-n.amber { color: var(--amber); }
+.breakdown-l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-top: 4px; }
+.lb-card { background: var(--surface); border: 1px solid var(--border2); border-radius: 16px; overflow: hidden; margin-bottom: 24px; }
+.lb-header { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.lb-header h3 { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+.lb-row { display: flex; align-items: center; gap: 16px; padding: 14px 24px; border-bottom: 1px solid var(--border); transition: background 0.15s; }
+.lb-row:last-child { border-bottom: none; }
+.lb-row:hover { background: var(--surface2); }
+.lb-rank { font-family: var(--font-display); font-size: 14px; font-weight: 700; color: var(--muted); width: 24px; text-align: center; flex-shrink: 0; }
+.lb-rank.gold { color: #ffd700; } .lb-rank.silver { color: #c0c0c0; } .lb-rank.bronze { color: #cd7f32; }
+.lb-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 13px; font-weight: 700; flex-shrink: 0; }
+.lb-info { flex: 1; }
+.lb-name { font-size: 14px; font-weight: 500; }
+.lb-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.lb-score-wrap { text-align: right; }
+.lb-score { font-family: var(--font-display); font-size: 18px; font-weight: 700; color: var(--accent); }
+.lb-pct { font-size: 11px; color: var(--muted); }
+.lb-empty { padding: 36px 24px; text-align: center; color: var(--muted); font-size: 13px; }
+.badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 40px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
+.badge-you { background: rgba(46,204,126,0.15); color: var(--accent); border: 1px solid var(--pill-border); }
+.text-muted { color: var(--muted); } .text-center { text-align: center; } .flex-gap { display: flex; gap: 10px; flex-wrap: wrap; }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-track { background: transparent; } ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+@media(max-width: 560px) { .form-row { grid-template-columns: 1fr; } .result-breakdown { grid-template-columns: 1fr 1fr; } h1 { font-size: 30px; } .q-text { font-size: 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <div class="nav-logo">PHY31201<span>/physics</span></div>
+    <div class="nav-links">
+      <button class="nav-btn active" onclick="showScreen('home')">Quiz</button>
+      <button class="nav-btn" onclick="showScreen('leaderboard')">Leaderboard</button>
+    </div>
+  </nav>
+
+  <div id="screen-home" class="screen active">
+    <div class="hero">
+      <div class="hero-tag">PHY31201 · Basic Sciences Department · LUANAR</div>
+      <h1>Heat, Calorimetry &<br><em>Thermodynamics</em></h1>
+      <p class="hero-sub">50 questions built step-by-step from your PHYY31201 lecture slides — Heat, Calorimetry, Gas Laws, Systems, and Laws of Thermodynamics. Test your knowledge, discuss, and check your rank.</p>
+      <div class="hero-stats">
+        <div class="stat"><div class="stat-n">50</div><div class="stat-l">Questions</div></div>
+        <div class="stat"><div class="stat-n">6</div><div class="stat-l">Topics</div></div>
+        <div class="stat"><div class="stat-n" id="stat-players">0</div><div class="stat-l">Attempts</div></div>
+      </div>
+    </div>
+    <div class="register-card">
+      <h2>Register to start</h2>
+      <p>Your name and score will appear on the PHY31201 leaderboard.</p>
+      <div class="form-row">
+        <div><label for="inp-name">Full name</label><input type="text" id="inp-name" placeholder="e.g. Amose Chilondola"></div>
+        <div><label for="inp-reg">Reg. number</label><input type="text" id="inp-reg" placeholder="e.g. 2501013**"></div>
+      </div>
+      <div class="form-row full">
+        <div>
+          <label>Filter topics (tap to deselect)</label>
+          <div class="topic-grid" id="topic-grid"></div>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="startQuiz()" style="width:100%;justify-content:center;margin-top:4px">Start quiz →</button>
+    </div>
+  </div>
+
+  <div id="screen-quiz" class="screen">
+    <div style="padding-top: 24px;">
+      <div class="progress-header">
+        <span class="progress-label" id="prog-label">Question 1 of 50</span>
+        <span class="progress-score" id="prog-score">0 pts</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="prog-fill" style="width:0%"></div></div>
+      <div class="q-card">
+        <div class="q-section-tag" id="q-section"></div>
+        <div class="q-text" id="q-text"></div>
+        <div class="options" id="options"></div>
+      </div>
+      <div class="feedback-box" id="feedback"></div>
+      <div class="discussion-section" id="discussion-section">
+        <h4>💬 Group discussion</h4>
+        <div class="comments-list" id="comments-list"></div>
+        <div class="comment-input-row">
+          <input type="text" id="comment-input" placeholder="Add your thought…" maxlength="200" onkeydown="if(event.key==='Enter')postComment()">
+          <button class="btn btn-ghost btn-sm" onclick="postComment()">Post</button>
+        </div>
+      </div>
+      <div class="quiz-nav">
+        <button class="btn btn-ghost" onclick="showScreen('home')">← Exit</button>
+        <button class="btn btn-primary" id="next-btn" onclick="nextQ()" style="display:none">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <div class="result-hero">
+      <div class="result-ring" id="result-ring">
+        <div class="result-ring-inner">
+          <div class="result-pct" id="result-pct">0%</div>
+          <div class="result-label">score</div>
+        </div>
+      </div>
+      <div class="result-title" id="result-title">Well done!</div>
+      <div class="result-sub" id="result-sub"></div>
+      <div class="result-breakdown">
+        <div class="breakdown-card"><div class="breakdown-n green" id="bd-correct">0</div><div class="breakdown-l">Correct</div></div>
+        <div class="breakdown-card"><div class="breakdown-n red" id="bd-wrong">0</div><div class="breakdown-l">Wrong</div></div>
+        <div class="breakdown-card"><div class="breakdown-n amber" id="bd-total">0</div><div class="breakdown-l">Total</div></div>
+      </div>
+      <div class="flex-gap" style="justify-content:center">
+        <button class="btn btn-ghost" onclick="restartQuiz()">Retry</button>
+        <button class="btn btn-primary" onclick="showScreen('leaderboard')">View leaderboard →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="screen-leaderboard" class="screen">
+    <div style="padding-top: 32px;">
+      <h2 style="font-family: var(--font-display); font-size: 26px; font-weight: 800; margin-bottom: 6px;">Leaderboard</h2>
+      <p class="text-muted" style="font-size: 13px; margin-bottom: 28px;">PHY31201 — Heat & Thermodynamics rankings.</p>
+      <div class="lb-card">
+        <div class="lb-header"><h3>Top scores</h3><span class="text-muted" style="font-size:12px" id="lb-count">0 attempts</span></div>
+        <div id="lb-rows"></div>
+      </div>
+      <div class="text-center"><button class="btn btn-ghost" onclick="showScreen('home')">Take the quiz →</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── QUESTION BANK — built directly from PHY31201 Physics slides ─────────────
+const RAW = [
+  // ══ HEAT & TEMPERATURE ══
+  {s:"Heat & Temperature",
+   q:"The heat or thermal energy of a body is due to:",
+   correct:"The kinetic energy of its molecules",
+   wrong:["The potential energy of its electrons","The gravitational pull on its mass","The magnetic forces between its atoms"],
+   exp:"The heat or thermal energy of a body is due to the kinetic energy of its molecules. Thermal energy is the grand total of all the energies."},
+  {s:"Heat & Temperature",
+   q:"1 calorie is equal to how many Joules?",
+   correct:"4.186 J",
+   wrong:["1.000 J","4.816 J","3.142 J"],
+   exp:"Heat is measured in joules or calories. 1 calorie is equal to 4.186 J."},
+  {s:"Heat & Temperature",
+   q:"How is temperature defined in terms of energy?",
+   correct:"It is the average sum of all kinetic energies in a material",
+   wrong:["It is the total sum of all potential energies in a material","It is the rate at which heat transfers between two bodies","It is the grand total of all the energies in a body"],
+   exp:"Temperature is the average sum of all kinetics energies in a material. The greater the average thermal energy of the molecules, the greater the temperature."},
+  {s:"Heat & Temperature",
+   q:"On the Celsius scale, the ice point and steam point are marked as:",
+   correct:"0°C and 100°C",
+   wrong:["32°C and 212°C","0°C and 80°C","273.15°C and 373.15°C"],
+   exp:"On the Celsius scale, the ice point (melting point of pure ice) is marked 0°C and the steam point (boiling point of water) is marked as 100°C."},
+  {s:"Heat & Temperature",
+   q:"On the Fahrenheit scale, the ice point and steam point are marked as:",
+   correct:"32°F and 212°F",
+   wrong:["0°F and 100°F","0°F and 180°F","32°F and 180°F"],
+   exp:"On the Fahrenheit scale, the ice point is marked as 32°F and the steam point is marked as 212°F. The interval is divided into 180 equal parts."},
+  {s:"Heat & Temperature",
+   q:"On the Reaumer scale, the interval between the ice point and the steam point is divided into how many equal parts?",
+   correct:"80 equal parts",
+   wrong:["100 equal parts","180 equal parts","212 equal parts"],
+   exp:"On the Reaumer scale, the ice point is marked as 0°R and the steam point is 80°R. The interval between these points is divided into 80 equal parts."},
+  {s:"Heat & Temperature",
+   q:"The melting point of ice on the Kelvin scale is:",
+   correct:"273.15 K",
+   wrong:["0 K","100 K","373.15 K"],
+   exp:"The Kelvin absolute temperature scale is mostly used as a standard in scientific measurements. The melting point is 273.15K and the boiling point is 373.15K."},
+  {s:"Heat & Temperature",
+   q:"What is the formula to convert a Celsius temperature (tC) to a Fahrenheit temperature (tF)?",
+   correct:"tF = (9/5)tC + 32",
+   wrong:["tF = (5/9)tC + 32","tF = (9/5)tC - 32","tF = (5/9)(tC - 32)"],
+   exp:"Fahrenheit and degree Celsius are related by the equation: tF = (9/5)tC + 32."},
+
+  // ══ CALORIMETRY ══
+  {s:"Calorimetry",
+   q:"What is sensible heat?",
+   correct:"The amount of heat that causes a change in temperature without changing the state",
+   wrong:["The heat required to change a solid into a liquid","The total heat energy contained in a 1 kg substance","The heat needed to convert 1 mole of a substance into gas"],
+   exp:"Sensible Heat is the amount of heat that changes due to differences in temperature, calculated as Q = mcΔT."},
+  {s:"Calorimetry",
+   q:"Specific heat capacity is defined as:",
+   correct:"The amount of heat required to raise the temperature of 1 kg of a substance through 1°C (or 1 K)",
+   wrong:["The amount of heat required to raise the temperature of 1 mole of a solid by 1°C","The mass of water that will absorb the same amount of heat as the body","The amount of heat required to change the state of 1 kg of a substance"],
+   exp:"Specific heat is the amount of heat required to raise the temperature of 1 kg of a substance through 1°C (K). It is measured in J/kg/°C or J/kg/K."},
+  {s:"Calorimetry",
+   q:"How is Molar specific heat (C) calculated?",
+   correct:"C = Mc (where M is the number of moles and c is specific heat capacity)",
+   wrong:["C = m/c (where m is mass and c is specific heat capacity)","C = M/v (where M is mass and v is volume)","C = mcΔT"],
+   exp:"Molar specific heat is the amount of heat required to raise the temperature of 1 mole of a solid by 1°C. It is calculated as C = Mc."},
+  {s:"Calorimetry",
+   q:"Heat capacity is calculated as:",
+   correct:"Heat capacity = mc",
+   wrong:["Heat capacity = Q/m","Heat capacity = mL","Heat capacity = mcΔT"],
+   exp:"Heat capacity is the amount of heat required to raise the temperature by 1°C. It is given by the formula Heat capacity = mc."},
+  {s:"Calorimetry",
+   q:"What is 'Water equivalent (w)' in calorimetry?",
+   correct:"The mass of water that will absorb or loose the same amount of heat as the body for the same rise or fall in temperature",
+   wrong:["The volume of water displaced by a solid inside a calorimeter","The exact amount of heat required to boil 1 kg of water","The specific heat capacity of water at 4°C"],
+   exp:"Water equivalent (w) is the mass of water that will absorb or loose the same amount of heat as the body for the same rise or fall in temperature, measured in kilograms or grams."},
+  {s:"Calorimetry",
+   q:"Latent heat is defined as the amount of heat required to:",
+   correct:"Change the unit of mass of a substance completely from one state to another at constant temperature",
+   wrong:["Raise the temperature of a substance by 1 degree Celsius","Provide enough kinetic energy to move a 1 kg object","Equilibrate the temperature between a hot body and a cold body"],
+   exp:"Latent heat (Q = mL) is the heat required to change the unit mass of a substance completely from one state to another at constant temperature."},
+  {s:"Calorimetry",
+   q:"The amount of heat required to change the unit mass of a solid into its liquid state at constant temperature is called:",
+   correct:"Latent heat of fusion (Lf)",
+   wrong:["Latent heat of vaporization (Lv)","Specific heat capacity (c)","Sensible heat (Q)"],
+   exp:"Latent heat of fusion (Lf) is the amount of heat required to change the unit mass of a solid into its liquid state at constant temperature."},
+  {s:"Calorimetry",
+   q:"The amount of heat required to change the unit mass of a liquid into a gaseous state at constant temperature is called:",
+   correct:"Latent heat of vaporization (Lv)",
+   wrong:["Latent heat of condensation","Latent heat of sublimation","Latent heat of fusion (Lf)"],
+   exp:"Latent heat of vaporization (Lv) is the amount of heat required to change the unit mass of a liquid into gaseous state at constant temperature."},
+  {s:"Calorimetry",
+   q:"The law of heat exchange states that for a completely isolated closed system:",
+   correct:"Heat lost = Heat gained",
+   wrong:["Heat lost is always greater than heat gained","Heat gained = Specific heat / Mass","Heat lost = Mass x Volume"],
+   exp:"The law of heat exchange states that for completely an isolated closed system, no energy can flow into or out of the system. Alternatively, Heat lost = Heat gained."},
+  {s:"Calorimetry",
+   q:"When a bomb calorimeter is used, the heat exchange equation includes 'w'. What is the equation?",
+   correct:"(m1 + w)c1(ΔT) = m2c2(ΔT)",
+   wrong:["m1c1(ΔT) + w = m2c2(ΔT)","w(m1c1)(ΔT) = m2c2(ΔT)","(m1 - w)c1(ΔT) = m2c2(ΔT)"],
+   exp:"When a bomb calorimeter is used to determine heat transfer of a substance then we include w for water equivalent: (m1 + w)c1(ΔT) = m2c2(ΔT)."},
+  {s:"Calorimetry",
+   q:"How is heat loss due to radiation minimized in a calorimeter?",
+   correct:"The outer and inner surfaces of the calorimeter are polished",
+   wrong:["The space between the calorimeter and the jacket is filled with cotton","The lid is heavily insulated","The calorimeter is painted black"],
+   exp:"The outer and inner surfaces of the calorimeter are polished to reduce heat loss due to radiation."},
+  {s:"Calorimetry",
+   q:"How is heat loss by conduction avoided in a calorimeter?",
+   correct:"The space between the calorimeter and the insulating jacket is filled with a poor conductor (e.g. Air, cotton)",
+   wrong:["The inner surface is polished","An insulated lid is used to cover the top","The thermometer is sealed with rubber"],
+   exp:"The space between a calorimeter and the insulating jacket is filled with some poor conductor (e.g. Air, cotton) to avoid heat loss by conduction."},
+
+  // ══ GAS LAWS ══
+  {s:"Gas Laws",
+   q:"Boyle's Law states that for a given mass of a gas at constant temperature:",
+   correct:"The volume is inversely proportional to its pressure",
+   wrong:["The volume is directly proportional to its pressure","The pressure is directly proportional to its absolute temperature","The pressure is inversely proportional to its absolute temperature"],
+   exp:"Boyle's law states that the volume of a given mass of a gas at constant temperature is inversely proportional to its pressure. PV = Constant."},
+  {s:"Gas Laws",
+   q:"Charles' Law states that at constant pressure:",
+   correct:"The volume of a given mass of a gas is directly proportional to its absolute temperature",
+   wrong:["The volume is inversely proportional to its absolute temperature","The pressure is directly proportional to its volume","The pressure is inversely proportional to its absolute temperature"],
+   exp:"Charles' Law: At constant pressure, the volume of a given mass of a gas increases with temperature at a nearly constant rate. V ∝ T."},
+  {s:"Gas Laws",
+   q:"Gay-Lussac's Law (Pressure Law) states that at constant volume:",
+   correct:"The pressure is directly proportional to its absolute temperature",
+   wrong:["The pressure is inversely proportional to its absolute temperature","The volume is directly proportional to its pressure","The volume is inversely proportional to its absolute temperature"],
+   exp:"The pressure of a given mass of a gas is directly proportional to its absolute temperature at constant volume. P ∝ T."},
+  {s:"Gas Laws",
+   q:"What is the Combined Gas Equation?",
+   correct:"P1V1 / T1 = P2V2 / T2",
+   wrong:["P1T1 / V1 = P2T2 / V2","V1T1 / P1 = V2T2 / P2","P1 + V1 / T1 = P2 + V2 / T2"],
+   exp:"Bringing together Boyle's, Charles', and the Pressure law gives the combined gas equation: (P1V1)/T1 = (P2V2)/T2."},
+  {s:"Gas Laws",
+   q:"Which of the following is a condition for an ideal gas?",
+   correct:"There are no intermolecular forces (IMF) between the molecules",
+   wrong:["The molecules have a highly defined and large mass","The volume of the molecules is greater than the container","The molecules attract each other strongly at low temperatures"],
+   exp:"Conditions of ideal gas: 1. Molecules of an ideal gas are point masses. 2. There are no IMF between the molecules of an ideal gas."},
+  {s:"Gas Laws",
+   q:"What is the Perfect (Ideal) Gas Equation?",
+   correct:"PV = nRT",
+   wrong:["PV = n/RT","PT = nRV","P/V = nRT"],
+   exp:"By equating the combined gas equation to a constant (nR), we derive the Perfect Gas Equation: PV = nRT."},
+  {s:"Gas Laws",
+   q:"What is the value of the Universal gas constant (R)?",
+   correct:"8.31 J/Mol/K",
+   wrong:["9.81 J/Mol/K","4.186 J/Mol/K","1.01 J/Mol/K"],
+   exp:"R is the Universal gas constant, which is equal to 8.31 J/Mol/K."},
+  {s:"Gas Laws",
+   q:"The formula for calculating the Work Done by a gas expanding at constant pressure is:",
+   correct:"Work Done = PΔV",
+   wrong:["Work Done = VΔP","Work Done = P/ΔV","Work Done = ΔP/V"],
+   exp:"Work Done = Force x distance. Since Force = Pressure x Area, Work Done = Pressure x Area x distance = Pressure x Volume = PΔV."},
+
+  // ══ THERMODYNAMIC SYSTEMS ══
+  {s:"Thermodynamic Systems",
+   q:"Thermodynamics is best defined as:",
+   correct:"The study of heat and its transformation to mechanical energy",
+   wrong:["The study of pure fluid mechanics in a closed container","The study of the physical properties of point masses","The study of the speed of light in a vacuum"],
+   exp:"Thermodynamics is the study of heat and its transformation to mechanical energy, or the interaction that exists among work, heat, and internal energy."},
+  {s:"Thermodynamic Systems",
+   q:"A thermodynamic system is defined as:",
+   correct:"A quantity of matter or region in space chosen for study",
+   wrong:["The mass or region outside the study area","The real or imaginary surface separating the study area","The composition of all regions and boundaries combined"],
+   exp:"A Thermodynamic System is a quantity of matter or region in space chosen for study. The surroundings are the mass or region outside the system."},
+  {s:"Thermodynamic Systems",
+   q:"Which of the following correctly defines a Boundary in thermodynamics?",
+   correct:"A real or imaginary surface that separates the system from the surroundings",
+   wrong:["The physical container that completely stops heat transfer","The external environment outside the system","The point at which a gas changes into a liquid"],
+   exp:"A boundary is a real or imaginary surface that separates the system from the surroundings. It has no mass, thickness, or volume."},
+  {s:"Thermodynamic Systems",
+   q:"An 'Open System' is defined as a system in which:",
+   correct:"Both energy and mass cross the boundaries of the system",
+   wrong:["Only energy crosses the boundaries, but mass does not","Neither heat nor mass is allowed to pass through the boundary","Mass crosses the boundaries, but energy cannot"],
+   exp:"Open system: One in which Both Energy and mass cross the boundaries of the system."},
+  {s:"Thermodynamic Systems",
+   q:"A 'Closed System' is defined as a system in which:",
+   correct:"Only energy crosses the boundaries and mass is not allowed to cross",
+   wrong:["Both energy and mass cross the boundaries","Neither heat nor mass can pass through the boundary","Only mass crosses the boundaries"],
+   exp:"Closed system: a system in which only energy crosses boundaries of the system and mass is not allowed to cross."},
+  {s:"Thermodynamic Systems",
+   q:"An 'Isolated System' is defined as a system in which:",
+   correct:"Neither heat nor mass is allowed to pass through the boundary",
+   wrong:["Only energy crosses the boundaries","Only mass crosses the boundaries","Both energy and mass cross the boundaries"],
+   exp:"Isolated system: a system which allows neither heat nor mass to pass through the boundary."},
+  {s:"Thermodynamic Systems",
+   q:"Which of the following are examples of INTENSIVE properties?",
+   correct:"Temperature, pressure, specific volume",
+   wrong:["Volume, total energy, mass","Mass, temperature, volume","Pressure, total energy, specific volume"],
+   exp:"Intensive properties are properties whose value does not depend on the mass of a system (e.g., temperature, pressure, specific volume)."},
+  {s:"Thermodynamic Systems",
+   q:"Which of the following are examples of EXTENSIVE properties?",
+   correct:"Volume, total energy, mass",
+   wrong:["Temperature, pressure, specific volume","Mass, specific volume, temperature","Volume, pressure, mass"],
+   exp:"Extensive properties are properties whose value depends on the mass of the system (e.g., volume, total energy, mass)."},
+  {s:"Thermodynamic Systems",
+   q:"A pure substance is defined as a substance that:",
+   correct:"Has a fixed chemical composition throughout",
+   wrong:["Consists of only a single chemical element","Consists of only a single chemical compound","Exists only in a gaseous state"],
+   exp:"A pure substance has a fixed chemical composition throughout. It doesn't have to be a single element or compound; a homogeneous mixture also qualifies."},
+  {s:"Thermodynamic Systems",
+   q:"A phase is defined as:",
+   correct:"A quantity of matter that is homogeneous throughout its chemical composition and physical structure",
+   wrong:["A mixture of various chemical elements in different physical states","A substance that is transitioning from gas to solid","A region in space where no mass can cross the boundary"],
+   exp:"Phase: Is a quantity of matter that is homogeneous throughout its chemical composition and physical structure."},
+  {s:"Thermodynamic Systems",
+   q:"A Heterogeneous system is a system which:",
+   correct:"Consists of two or more phases (e.g., water plus steam, ice plus water)",
+   wrong:["Consists of a single phase (e.g., mixture of air and water vapour)","Consists of only a pure solid without any liquids","Cannot transfer heat across its boundary"],
+   exp:"Heterogeneous system: A system which consists of two or more phases (i.e.) water plus steam, ice plus water, water plus oil."},
+
+  // ══ LAWS OF THERMODYNAMICS ══
+  {s:"Laws of Thermodynamics",
+   q:"An Isothermal process is a process where:",
+   correct:"Temperature is constant",
+   wrong:["Pressure is constant","Volume is constant","Enthalpy is constant"],
+   exp:"Isothermal process: temperature is constant."},
+  {s:"Laws of Thermodynamics",
+   q:"An Isobaric process is a process where:",
+   correct:"Pressure is constant",
+   wrong:["Temperature is constant","Volume is constant","No heat enters or leaves the system"],
+   exp:"Isobaric process: pressure is constant."},
+  {s:"Laws of Thermodynamics",
+   q:"An Isochoric process is a process where:",
+   correct:"Volume is constant",
+   wrong:["Temperature is constant","Pressure is constant","Entropy is constant"],
+   exp:"Isochoric process: volume is constant."},
+  {s:"Laws of Thermodynamics",
+   q:"An Adiabatic process is a process where:",
+   correct:"No heat enters or leaves the system",
+   wrong:["Volume is constant","Enthalpy is constant","Pressure is constant"],
+   exp:"Adiabatic process: no heat enters or leaves the system."},
+  {s:"Laws of Thermodynamics",
+   q:"A thermodynamic cycle occurs when:",
+   correct:"A system returns to its ORIGINAL state at the end of the process",
+   wrong:["A system transfers all its heat into a cold sink","A system changes its mass continuously","A system reaches a state of absolute zero"],
+   exp:"A system is said to have undergone a cycle if it returns to its ORIGINAL state at the end of the process. Initial and final states are identical."},
+  {s:"Laws of Thermodynamics",
+   q:"The Zeroth Law of Thermodynamics states that:",
+   correct:"If two bodies are in thermal equilibrium with a third body, then they are also in thermal equilibrium with each other",
+   wrong:["Energy cannot be created or destroyed, only transformed","Heat flows naturally from a hot body to a cold body","The entropy of a system always increases over time"],
+   exp:"Zeroth Law: States that if two bodies are in thermal equilibrium with the third body, then they are also in thermal equilibrium with each other. This is the basis for temperature measurement."},
+  {s:"Laws of Thermodynamics",
+   q:"According to the First Law of Thermodynamics, the change in internal energy of a system (ΔU) is equal to:",
+   correct:"The heat added to the system (Q) minus the work done by the system (W)",
+   wrong:["The heat added (Q) plus the work done on the surroundings (W)","The mass of the system multiplied by specific heat capacity","The net work done divided by the input heat"],
+   exp:"The First Law states ΔU = Q - W. The change in internal energy is equal to the sum of work done on it and the heat transferred to it (considering sign conventions)."},
+  {s:"Laws of Thermodynamics",
+   q:"Which of the following is a sign convention for the First Law of Thermodynamics?",
+   correct:"Work done BY the system is Positive (+ve), and Heat ADDED to the system is Positive (+ve)",
+   wrong:["Work done ON the system is Positive (+ve)","Heat RELEASED by the system is Positive (+ve)","Decrease in internal energy is Positive (+ve)"],
+   exp:"Sign variable conventions: Work done BY the system is +ve, Work done ON the system is -ve. Heat ADDED is +ve, Heat RELEASED is -ve."},
+  {s:"Laws of Thermodynamics",
+   q:"The Kelvin-Planck statement of the Second Law of Thermodynamics states that:",
+   correct:"No cyclic process is possible whose only result is to transfer heat from a single source totally into work",
+   wrong:["No cyclic process can transfer heat from a cold body to a hot body","Heat can only be converted to work inside a closed system","Entropy is a measure of the disorder of a system"],
+   exp:"Kelvin-Planck Statement: No cyclic process is possible whose only result is to transfer an amount of heat Q from a source at a single temperature totally into work W (so W=Q)."},
+
+  // ══ HEAT ENGINES & ENTROPY ══
+  {s:"Heat Engines & Entropy",
+   q:"Entropy (S) can be defined as:",
+   correct:"The measure of the disorder of a system, or the amount of energy unavailable to do work",
+   wrong:["The total internal energy of a perfect gas","The ratio of net work done to the input heat","The heat capacity of a substance at absolute zero"],
+   exp:"Entropy is the measure of the disorder of a system, and the measure of the amount of energy which is unavailable to do work. ΔS = Q/T."},
+  {s:"Heat Engines & Entropy",
+   q:"In a heat engine, the efficiency (η) is calculated as:",
+   correct:"η = Wnet / Qin",
+   wrong:["η = Qin / Qout","η = Wnet / Qout","η = Qout / Wnet"],
+   exp:"Efficiency is the ratio of the net work done (Wnet) to the input Heat (Qin) at higher temperature. η = Wnet / Qin."},
+  {s:"Heat Engines & Entropy",
+   q:"The efficiency of an ideal Carnot engine depends only on:",
+   correct:"The temperature of the hot and cold reservoirs",
+   wrong:["The mass of the working fluid","The volume of the cylinder","The internal energy of the fuel"],
+   exp:"The very best theoretically possible heat engine is the Carnot engine. Its efficiency depends on the temperature of the hot and cold reservoirs: η = 1 - (Tcold / Thot)."}
+];
+
+// ─── ENGINE ──────────────────────────────────────────────────────────────────
+const TOPICS = [...new Set(RAW.map(q => q.s))];
+const AVATARS = ['#2ecc7e','#1abc9c','#3498db','#9b59b6','#e67e22','#e74c3c','#f39c12','#16a085','#8e44ad','#2980b9'];
+
+let activeTopics = new Set(TOPICS);
+let quiz = [], cur = 0, score = 0, answered = false;
+let currentUser = {name:'', reg:''};
+let leaderboard = JSON.parse(localStorage.getItem('phy31201_physics_lb') || '[]');
+let comments = JSON.parse(localStorage.getItem('phy31201_physics_cmt') || '{}');
+
+function saveComments(){ localStorage.setItem('phy31201_physics_cmt', JSON.stringify(comments)); }
+function saveLB(){ localStorage.setItem('phy31201_physics_lb', JSON.stringify(leaderboard)); }
+
+// Randomize answer positions, ensure correct answer never appears in same slot twice in a row
+function buildQ(raw, prevAnsPos) {
+  const pool = [raw.correct, ...raw.wrong];
+  let opts, correctIdx, attempts = 0;
+  do {
+    opts = pool.slice().sort(() => Math.random() - 0.5);
+    correctIdx = opts.indexOf(raw.correct);
+    attempts++;
+  } while (correctIdx === prevAnsPos && attempts < 15);
+  return { s: raw.s, q: raw.q, opts, ans: correctIdx, exp: raw.exp };
+}
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  if(id==='leaderboard'){ renderLB(); document.querySelectorAll('.nav-btn')[1].classList.add('active'); }
+  else document.querySelectorAll('.nav-btn')[0].classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function buildTopicGrid(){
+  const g = document.getElementById('topic-grid');
+  g.innerHTML = '';
+  TOPICS.forEach(t => {
+    const b = document.createElement('button');
+    b.className = 'topic-toggle on';
+    b.textContent = t;
+    b.onclick = function(){
+      if(activeTopics.has(t)){
+        if(activeTopics.size === 1) return;
+        activeTopics.delete(t); b.className='topic-toggle';
+      } else {
+        activeTopics.add(t); b.className='topic-toggle on';
+      }
+    };
+    g.appendChild(b);
+  });
+}
+
+function updateStatPlayers(){
+  document.getElementById('stat-players').textContent = leaderboard.length;
+}
+
+function startQuiz(){
+  const name = document.getElementById('inp-name').value.trim();
+  const reg = document.getElementById('inp-reg').value.trim();
+  if(!name){ alert('Please enter your name.'); return; }
+  currentUser = { name, reg };
+  const filtered = RAW.filter(q => activeTopics.has(q.s)).sort(() => Math.random() - 0.5);
+  if(!filtered.length){ alert('Select at least one topic.'); return; }
+  quiz = []; let prev = -1;
+  filtered.forEach(r => { const q = buildQ(r, prev); prev = q.ans; quiz.push(q); });
+  cur = 0; score = 0; answered = false;
+  showScreen('quiz'); renderQ();
+}
+
+function renderQ(){
+  if(cur >= quiz.length){ endQuiz(); return; }
+  const q = quiz[cur];
+  const pct = (cur / quiz.length) * 100;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `Question ${cur+1} of ${quiz.length}`;
+  document.getElementById('prog-score').textContent = `${score} pts`;
+  document.getElementById('q-section').textContent = q.s;
+  document.getElementById('q-text').textContent = q.q;
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  ['A','B','C','D'].forEach((l,i) => {
+    const b = document.createElement('button');
+    b.className = 'opt-btn';
+    b.innerHTML = `<span class="opt-letter">${l}</span><span>${q.opts[i]}</span>`;
+    b.onclick = function(){ if(!answered) select(i, b); };
+    opts.appendChild(b);
+  });
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+  document.getElementById('discussion-section').style.display = 'none';
+  answered = false;
+  window.scrollTo(0,0);
+}
+
+function select(i, btn){
+  answered = true;
+  const q = quiz[cur];
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById('feedback');
+  if(i === q.ans){
+    btn.classList.add('correct'); score++;
+    fb.className = 'feedback-box correct';
+    fb.innerHTML = `<strong>✓ Correct!</strong>${q.exp}`;
+  } else {
+    btn.classList.add('wrong');
+    document.querySelectorAll('.opt-btn')[q.ans].classList.add('correct');
+    fb.className = 'feedback-box wrong';
+    fb.innerHTML = `<strong>✗ Not quite.</strong>${q.exp}`;
+  }
+  fb.style.display = 'block';
+  document.getElementById('next-btn').style.display = 'inline-flex';
+  document.getElementById('prog-score').textContent = `${score} pts`;
+  showDiscussion(cur);
+}
+
+function nextQ(){ cur++; renderQ(); }
+
+function showDiscussion(idx){
+  const key = `q_${quiz[idx].q.slice(0,24).replace(/\W+/g,'_')}`;
+  document.getElementById('discussion-section').style.display = 'block';
+  renderComments(key);
+  document.getElementById('comment-input').dataset.key = key;
+}
+
+function renderComments(key){
+  const list = document.getElementById('comments-list');
+  const c = comments[key] || [];
+  if(!c.length){ list.innerHTML = '<div class="no-comments">No discussion yet — be the first.</div>'; return; }
+  list.innerHTML = c.map(cm => `
+    <div class="comment">
+      <div class="comment-author">${escHtml(cm.name)}${cm.reg?' <span style="color:var(--muted);font-weight:400">· '+escHtml(cm.reg)+'</span>':''}</div>
+      <div class="comment-text">${escHtml(cm.text)}</div>
+      <div class="comment-time">${cm.time}</div>
+    </div>`).join('');
+  list.scrollTop = list.scrollHeight;
+}
+
+function postComment(){
+  const inp = document.getElementById('comment-input');
+  const key = inp.dataset.key, text = inp.value.trim();
+  if(!text) return;
+  if(!comments[key]) comments[key] = [];
+  const now = new Date();
+  comments[key].push({ name: currentUser.name, reg: currentUser.reg, text,
+    time: now.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+' · '+now.toLocaleDateString() });
+  saveComments(); inp.value = ''; renderComments(key);
+}
+
+function endQuiz(){
+  const total = quiz.length, pct = Math.round(score/total*100);
+  document.getElementById('result-ring').style.setProperty('--pct', pct+'%');
+  document.getElementById('result-pct').textContent = pct+'%';
+  document.getElementById('bd-correct').textContent = score;
+  document.getElementById('bd-wrong').textContent = total-score;
+  document.getElementById('bd-total').textContent = total;
+  let title, sub;
+  if(pct>=90){ title='Physics Expert! ⚛️'; sub='Exceptional command of Thermodynamics and Heat. You clearly understand Gas Laws and Calorimetry.'; }
+  else if(pct>=75){ title='Well done! 🚀'; sub='Strong performance. Review the specific laws you dropped marks on and you will hit 90%.'; }
+  else if(pct>=60){ title='Good foundation. 📚'; sub='You understand the basics. Focus on the definitions of thermodynamic systems and specific heat.'; }
+  else if(pct>=40){ title='Keep studying. 🔍'; sub='Go back to the slides topic by topic. Start with Calorimetry, then work through Gas Laws and Thermodynamics.'; }
+  else { title='Back to the notes. 📖'; sub='Read each slide section carefully. Focus on equations and concepts before attempting the quiz again.'; }
+  document.getElementById('result-title').textContent = title;
+  document.getElementById('result-sub').textContent = sub;
+  const entry = { name: currentUser.name, reg: currentUser.reg, score, total, pct,
+    time: new Date().toLocaleString(), color: AVATARS[Math.abs(hashStr(currentUser.name))%AVATARS.length] };
+  leaderboard.push(entry);
+  leaderboard.sort((a,b)=>b.pct-a.pct||b.score-a.score);
+  saveLB(); updateStatPlayers(); showScreen('result');
+}
+
+function restartQuiz(){
+  const filtered = RAW.filter(q => activeTopics.has(q.s)).sort(() => Math.random() - 0.5);
+  quiz = []; let prev = -1;
+  filtered.forEach(r => { const q = buildQ(r, prev); prev = q.ans; quiz.push(q); });
+  cur=0; score=0; answered=false; showScreen('quiz'); renderQ();
+}
+
+function renderLB(){
+  const rows = document.getElementById('lb-rows');
+  document.getElementById('lb-count').textContent = `${leaderboard.length} attempt${leaderboard.length!==1?'s':''}`;
+  if(!leaderboard.length){ rows.innerHTML='<div class="lb-empty">No attempts yet. Be the first!</div>'; return; }
+  const rc=['gold','silver','bronze'], re=['1st','2nd','3rd'];
+  rows.innerHTML = leaderboard.slice(0,20).map((e,i)=>{
+    const initials=e.name.split(' ').map(n=>n[0]).join('').toUpperCase().slice(0,2);
+    const isYou=currentUser.name&&e.name===currentUser.name;
+    return `<div class="lb-row">
+      <div class="lb-rank ${rc[i]||''}">${i<3?re[i]:i+1}</div>
+      <div class="lb-avatar" style="background:${e.color}22;color:${e.color}">${initials}</div>
+      <div class="lb-info">
+        <div class="lb-name">${escHtml(e.name)} ${isYou?'<span class="badge badge-you">you</span>':''}</div>
+        <div class="lb-meta">${e.reg?escHtml(e.reg)+' · ':''}${e.time}</div>
+      </div>
+      <div class="lb-score-wrap">
+        <div class="lb-score">${e.score}/${e.total}</div>
+        <div class="lb-pct">${e.pct}%</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function hashStr(s){ let h=0; for(let c of s){h=((h<<5)-h)+c.charCodeAt(0);h|=0;} return h; }
+function escHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+buildTopicGrid();
+updateStatPlayers();
+</script>
+</body>
+</html>
